@@ -51,6 +51,15 @@ jobs:
             }
           }
 
+          if (
+            mode === 'skip' &&
+            context.repo.owner === 'riseproject-upstreaming' &&
+            context.payload.action !== 'labeled' &&
+            context.payload.action !== 'unlabeled'
+          ) {
+            mode = 'dry_run';
+          }
+
           core.setOutput('mode', mode);
           core.info(`Release mode: ${mode}`);
 
@@ -128,6 +137,7 @@ jobs:
             {
               cibuildwheel --print-build-identifiers --platform linux --archs x86_64 | jq -nRc '{"only": inputs, "os": "ubuntu-24.04"}' \
               && cibuildwheel --print-build-identifiers --platform linux --archs aarch64 | jq -nRc '{"only": inputs, "os": "ubuntu-24.04-arm"}' \
+              && cibuildwheel --print-build-identifiers --platform linux --archs riscv64 | jq -nRc '{"only": inputs, "os": "ubuntu-24.04"}' \
               && cibuildwheel --print-build-identifiers --platform macos --archs x86_64 | jq -nRc '{"only": inputs, "os": "macos-26-intel"}' \
               && cibuildwheel --print-build-identifiers --platform macos --archs arm64 | jq -nRc '{"only": inputs, "os": "macos-26"}' \
               && cibuildwheel --print-build-identifiers --platform windows --archs x86,AMD64 | jq -nRc '{"only": inputs, "os": "windows-2025"}' \
@@ -246,7 +256,7 @@ jobs:
         path: docs/_build/html/
 
     - name: Checkout gh-pages
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         fetch-depth: 5
@@ -255,12 +265,12 @@ jobs:
         persist-credentials: false
 
     - name: Sync docs
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       run: |
         rsync -a docs/_build/html/ docs/gh-pages/current/
 
     - name: Commit docs locally
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
       with:
         script: |
@@ -495,6 +505,6 @@ jobs:
         ls -al dist/
 
     - name: Upload to PyPI
-      uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33  # v1.14.2
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
       with:
         attestations: true
