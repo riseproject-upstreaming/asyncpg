@@ -51,6 +51,15 @@ jobs:
             }
           }
 
+          if (
+            mode === 'skip' &&
+            context.repo.owner === 'riseproject-upstreaming' &&
+            context.payload.action !== 'labeled' &&
+            context.payload.action !== 'unlabeled'
+          ) {
+            mode = 'dry_run';
+          }
+
           core.setOutput('mode', mode);
           core.info(`Release mode: ${mode}`);
 
@@ -247,7 +256,7 @@ jobs:
         path: docs/_build/html/
 
     - name: Checkout gh-pages
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
         fetch-depth: 5
@@ -256,12 +265,12 @@ jobs:
         persist-credentials: false
 
     - name: Sync docs
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       run: |
         rsync -a docs/_build/html/ docs/gh-pages/current/
 
     - name: Commit docs locally
-      if: needs.classify-release.outputs.mode == 'dry_run'
+      if: needs.classify-release.outputs.mode == 'dry_run' && github.repository_owner != 'riseproject-upstreaming'
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
       with:
         script: |
